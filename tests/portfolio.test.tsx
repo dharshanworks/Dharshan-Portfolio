@@ -1,0 +1,59 @@
+import { afterEach, expect, it, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { projects } from "@/config/projects";
+import { profile } from "@/config/portfolio";
+import Resume from "@/app/resume/page";
+import Pipeline from "@/components/Pipeline";
+import { CopyEmail } from "@/components/Nav";
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+it("keeps case studies unique and attached to the verified account", () => {
+  expect(new Set(projects.map((p) => p.slug)).size).toBe(3);
+  projects.forEach((p) => {
+    expect(p.repo.startsWith(profile.github + "/")).toBe(true);
+    expect(p.flow).toHaveLength(3);
+  });
+  expect(projects.filter((p) => p.stage).map((p) => p.slug)).toEqual([
+    "agentshield",
+  ]);
+});
+it("explains the selected part of document processing", () => {
+  render(<Pipeline />);
+  fireEvent.click(screen.getByRole("button", { name: "PDF" }));
+  expect(screen.getByText(/Kafka consumer/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Groq" }));
+  expect(screen.getByText(/contextual answer/)).toBeInTheDocument();
+});
+it("renders a readable resume with project links and gates the download on configuration", () => {
+  const { rerender } = render(<Resume />);
+  expect(screen.getByText(profile.school)).toBeVisible();
+  projects.forEach((p) =>
+    expect(screen.getByText(p.name)).toHaveAttribute(
+      "href",
+      "/projects/" + p.slug,
+    ),
+  );
+  if (!profile.pdf) expect(screen.queryByText("Download PDF")).toBeNull();
+  const original = profile.pdf;
+  try {
+    profile.pdf = "/example.pdf";
+    rerender(<Resume />);
+    expect(screen.getByText("Download PDF")).toHaveAttribute("download");
+  } finally {
+    profile.pdf = original;
+  }
+});
+it("confirms copying only after clipboard success", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText },
+    configurable: true,
+  });
+  render(<CopyEmail email="test@example.org" />);
+  fireEvent.click(screen.getByRole("button", { name: "Copy email" }));
+  expect(await screen.findByText("Copied")).toBeVisible();
+  expect(writeText).toHaveBeenCalledWith("test@example.org");
+});
