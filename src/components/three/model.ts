@@ -297,24 +297,57 @@ export function buildModel(
     }),
     cubes.length,
   );
+  const cubeScales = [0.37, 0.46, 0.28, 0.34, 0.25];
   cubes.forEach((at, i) => {
-    const s = [0.37, 0.46, 0.28, 0.34, 0.25][i];
+    const s = cubeScales[i];
     cubeMesh.setMatrixAt(
       i,
       new T.Matrix4().makeScale(s, s, s).setPosition(...at),
     );
   });
   group.add(cubeMesh);
+  // Each pulse follows the existing wire, including its right-angle bends.
+  // The tapered samples share the head's mesh and draw call.
+  const hero = kind === "hero";
+  const samples = hero ? (compact ? 3 : 5) : compact ? 1 : 3;
   const packets = new T.InstancedMesh(
     new T.SphereGeometry(0.064, 10, 8),
-    new T.MeshBasicMaterial({ color: 0x207aff }),
-    routes.length,
+    new T.MeshBasicMaterial({ color: samples > 1 ? 0xffffff : 0x207aff }),
+    routes.length * samples,
   );
+  const position = new T.Vector3();
+  const cubePos = new T.Vector3();
+  const cubeScale = new T.Vector3();
+  const cubeEuler = new T.Euler();
+  const cubeQuat = new T.Quaternion();
+  const lengths = routes.map((route) => route.getLength());
+  if (samples > 1) {
+    const head = new T.Color(0x125af5);
+    const tail = new T.Color(0x7acbff);
+    const color = new T.Color();
+    for (let i = 0; i < packets.count; i++) {
+      packets.setColorAt(
+        i,
+        color.lerpColors(head, tail, (i % samples) / (samples - 1)),
+      );
+    }
+  }
+  packets.instanceMatrix.setUsage(T.DynamicDrawUsage);
   packets.frustumCulled = false;
   group.add(packets);
   const matrix = new T.Matrix4();
   function animate(t: number, scroll: number, paused: boolean) {
     units.forEach(({ obj, at }, i) => {
+      if (hero) {
+        const settle = Math.max(0, 1 - Math.max(0, t - i * 0.045) / 0.84) ** 3;
+        const lift = i === 1 ? 0.07 : 0.016;
+        obj.position.y =
+          at[1] +
+          settle * (i === 1 ? 0.18 : -0.09) +
+          Math.sin(t * 0.96 + i * 0.8) * lift +
+          scroll * (i === 1 ? 0.38 : i * 0.023);
+        return;
+      }
       const intro = paused ? 0 : Math.max(0, 1 - (t - i * 0.075) / 0.95) ** 3;
       obj.position.y =
         at[1] +
@@ -322,10 +355,38 @@ export function buildModel(
         Math.sin(t * 1.2 + i) * (i === 1 ? 0.084 : 0.025) +
         scroll * (i === 1 ? 0.65 : i * 0.055);
     });
-    cubeMesh.position.y = Math.sin(t * 1.5) * 0.12;
+    cubes.forEach((at, i) => {
+      const s = cubeScales[i];
+      const phase = i * 1.15;
+      const offset =
+        Math.sin(t * (hero ? 1.08 : 1.35) + phase) - Math.sin(phase);
+      cubePos.set(at[0], at[1] + offset * (hero ? 0.085 : 0.11), at[2]);
+      cubeEuler.set(t * 0.22 * (i % 2 ? 1 : -1), t * 0.34, 0);
+      cubeQuat.setFromEuler(cubeEuler);
+      cubeScale.set(s, s, s);
+      matrix.compose(cubePos, cubeQuat, cubeScale);
+      cubeMesh.setMatrixAt(i, matrix);
+    });
+    cubeMesh.instanceMatrix.needsUpdate = true;
     routes.forEach((route, i) => {
-      matrix.makeTranslation(route.getPoint((t * 0.32 + i * 0.37) % 1));
-      packets.setMatrixAt(i, matrix);
+      const length = lengths[i];
+      const speed = hero
+        ? 1 / (0.85 + length * 0.55)
+        : 0.28 + (i % 3) * 0.05;
+      const progress = (t * speed + i * 0.37) % 1;
+      for (let j = 0; j < samples; j++) {
+        const u = Math.max(0, progress - (j * 0.055) / length);
+        // Return traffic runs from the containers and back up into the cloud.
+        const reverse = hero && (i === 2 || i >= 5);
+        route.getPoint(reverse ? 1 - u : u, position);
+        const radius =
+          samples > 1
+            ? (1.16 - (j * 0.52) / (samples - 1)) *
+              Math.min(1, u * 15, (1 - u) * 15)
+            : 1;
+        matrix.makeScale(radius, radius, radius).setPosition(position);
+        packets.setMatrixAt(i * samples + j, matrix);
+      }
     });
     packets.instanceMatrix.needsUpdate = true;
   }

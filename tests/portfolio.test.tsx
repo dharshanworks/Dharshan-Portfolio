@@ -5,6 +5,9 @@ import { projects } from "@/config/projects";
 import { profile } from "@/config/portfolio";
 import Resume from "@/app/resume/page";
 import Pipeline from "@/components/Pipeline";
+import Trace from "@/components/Trace";
+import Diagram from "@/components/Diagram";
+import ConsoleScreens from "@/components/ConsoleScreens";
 import { CopyEmail } from "@/components/Nav";
 afterEach(() => {
   cleanup();
@@ -21,11 +24,15 @@ it("keeps case studies unique and attached to the verified account", () => {
   ]);
 });
 it("explains the selected part of document processing", () => {
-  render(<Pipeline />);
+  const { container } = render(<Pipeline />);
+  const nodes = container.querySelector(".pipeline-nodes") as HTMLElement;
+  expect(nodes.style.getPropertyValue("--progress")).toBe("0.5");
   fireEvent.click(screen.getByRole("button", { name: "PDF" }));
   expect(screen.getByText(/Kafka consumer/)).toBeInTheDocument();
+  expect(nodes.style.getPropertyValue("--progress")).toBe("0");
   fireEvent.click(screen.getByRole("button", { name: "Groq" }));
   expect(screen.getByText(/contextual answer/)).toBeInTheDocument();
+  expect(nodes.style.getPropertyValue("--progress")).toBe("1");
 });
 it("renders a readable resume with project links and gates the download on configuration", () => {
   const { rerender } = render(<Resume />);
@@ -56,4 +63,29 @@ it("confirms copying only after clipboard success", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Copy email" }));
   expect(await screen.findByText("Copied")).toBeVisible();
   expect(writeText).toHaveBeenCalledWith("test@example.org");
+});
+it("supports interactive traces, architecture paths, and AgentShield screen switching", () => {
+  render(<Trace variant="ai-knowledgeops" />);
+  fireEvent.click(screen.getByRole("button", { name: "Index" }));
+  expect(screen.getByText(/FAISS indexes the embeddings/)).toBeInTheDocument();
+
+  cleanup();
+  render(
+    <Diagram
+      title="System architecture"
+      rows={[
+        ["React", "FastAPI"],
+        ["FastAPI", "Redis"],
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /FastAPI.*Redis/i }));
+  expect(screen.getByText(/Path 02 · 02 nodes/)).toBeInTheDocument();
+
+  cleanup();
+  render(<ConsoleScreens />);
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  expect(
+    screen.getByText(/Project screenshots · Trace & Timeline/),
+  ).toBeInTheDocument();
 });

@@ -16,6 +16,7 @@ export type SceneProps = {
   kind: Kind;
   view: number;
   paused: boolean;
+  mobile: boolean;
   ready: () => void;
   fail: () => void;
 };
@@ -35,26 +36,35 @@ class Boundary extends Component<
   }
 }
 const labels = {
-  hero: "A floating cobalt cloud connects server racks, a database and container nodes.",
+  hero: "A cobalt cloud floats over a platform. Blue data paths connect it to server racks, containers and a database.",
   agentshield:
     "A shield suspended above connected infrastructure illustrates release governance.",
   cloudcart:
     "An illustrative cluster with container pods, storage and deployment paths.",
 };
+const viewLabels: Record<Kind, [string, string, string]> = {
+  hero: ["Overview", "Compute and network", "Storage and containers"],
+  agentshield: ["Gate overview", "Evaluation nodes", "Receipt persistence"],
+  cloudcart: ["Cluster overview", "Pod workloads", "Data and registry"],
+};
 export default function Viewer({ kind = "hero" }: { kind?: Kind }) {
   const ref = useRef<HTMLDivElement>(null);
   const [requested, request] = useState(false);
   const [offer, setOffer] = useState(false);
+  const [mobile, setMobile] = useState(false);
   const [active, setActive] = useState(false),
     [loaded, setLoaded] = useState(false),
     [failed, setFailed] = useState(false);
   const [view, setView] = useState(0),
     [paused, setPaused] = useState(false);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const fail = useCallback(() => {
     setFailed(true);
     setLoaded(false);
   }, []);
   const ready = useCallback(() => setLoaded(true), []);
+  const prevView = useCallback(() => setView((v) => (v + 2) % 3), []);
+  const nextView = useCallback(() => setView((v) => (v + 1) % 3), []);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false,
@@ -63,6 +73,7 @@ export default function Viewer({ kind = "hero" }: { kind?: Kind }) {
     const check = () => {
       const canRender = visible && !document.hidden && !media.matches;
       const defer = narrow.matches && !requested;
+      setMobile(narrow.matches);
       setOffer(canRender && defer);
       const show = canRender && !defer;
       if (show && supported === undefined) {
@@ -91,8 +102,45 @@ export default function Viewer({ kind = "hero" }: { kind?: Kind }) {
     };
   }, [requested]);
   return (
-    <div ref={ref} className={"viewer " + kind}>
-      <div className="model" role="img" aria-label={labels[kind]}>
+    <div
+      ref={ref}
+      className={"viewer " + kind}
+      onKeyDown={(e) => {
+        if (!loaded || failed || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          prevView();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          nextView();
+        }
+      }}
+    >
+      <div
+        className="model"
+        role="img"
+        aria-label={labels[kind]}
+        onPointerDown={(e) => {
+          if (!loaded || failed) return;
+          if (e.pointerType === "touch" || e.button === 0) {
+            swipeStart.current = { x: e.clientX, y: e.clientY };
+          }
+        }}
+        onPointerUp={(e) => {
+          const start = swipeStart.current;
+          swipeStart.current = null;
+          if (!start || !loaded || failed) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0) nextView();
+            else prevView();
+          }
+        }}
+        onPointerCancel={() => {
+          swipeStart.current = null;
+        }}
+      >
         <Image
           alt=""
           src={"/images/" + kind + ".webp"}
@@ -111,6 +159,7 @@ export default function Viewer({ kind = "hero" }: { kind?: Kind }) {
               kind={kind}
               view={view}
               paused={paused}
+              mobile={mobile}
               ready={ready}
               fail={fail}
             />
@@ -131,25 +180,36 @@ export default function Viewer({ kind = "hero" }: { kind?: Kind }) {
         </span>
       )}
       {loaded && !failed && (
-        <div className="controls">
-          <span className="mono" aria-live="polite">
-            0{view + 1} <i>/</i> 03
+        <div className="controls" role="group" aria-label="3D views">
+          <span
+            className="mono"
+            aria-live="polite"
+            aria-atomic="true"
+            title={viewLabels[kind][view]}
+          >
+            <span className="sr-only">
+              View ({viewLabels[kind][view]}){" "}
+            </span>
+            <b key={view}>0{view + 1}</b> <i>/</i> 03
           </span>
           <button
             aria-label="Previous view"
-            onClick={() => setView((view + 2) % 3)}
+            title="Previous view (Left arrow)"
+            onClick={prevView}
           >
             <ArrowLeft />
           </button>
           <button
             aria-label={paused ? "Play animation" : "Pause animation"}
+            title={paused ? "Play animation" : "Pause animation"}
             onClick={() => setPaused(!paused)}
           >
             {paused ? <Play /> : <Pause />}
           </button>
           <button
             aria-label="Next view"
-            onClick={() => setView((view + 1) % 3)}
+            title="Next view (Right arrow)"
+            onClick={nextView}
           >
             <ArrowRight />
           </button>

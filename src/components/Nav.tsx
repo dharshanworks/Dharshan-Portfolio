@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Moon, Sun, Menu, X, ArrowUpRight, Copy, Check } from "lucide-react";
 import { ThemeProvider, useTheme } from "next-themes";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { profile, sections } from "@/config/portfolio";
+import { useReducedMotion } from "./useReducedMotion";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -18,11 +20,38 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 function Nav() {
+  const reduced = useReducedMotion();
   const path = usePathname();
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false),
     [current, setCurrent] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
+  const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const next = theme === "dark" ? "light" : "dark";
+    if (reduced || typeof document.startViewTransition !== "function") {
+      setTheme(next);
+      return;
+    }
+    const root = document.documentElement;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX || rect.left + rect.width / 2;
+    const y = event.clientY || rect.top + rect.height / 2;
+    root.style.setProperty("--vt-x", `${x}px`);
+    root.style.setProperty("--vt-y", `${y}px`);
+    root.dataset.themeTransition = "true";
+    const transition = document.startViewTransition(() => {
+      root.classList.remove("light", "dark");
+      root.classList.add(next);
+      root.style.colorScheme = next;
+      flushSync(() => setTheme(next));
+    });
+    transition.ready.catch(() => {});
+    transition.finished.finally(() => {
+      delete root.dataset.themeTransition;
+      root.style.removeProperty("--vt-x");
+      root.style.removeProperty("--vt-y");
+    });
+  };
   useEffect(() => {
     const update = () => {
       let name = "";
@@ -39,24 +68,46 @@ function Nav() {
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, [path]);
-  const links = sections.map((item) => (
-    <Link
-      key={item}
-      href={
-        item === "Projects" && path !== "/"
-          ? "/projects"
-          : "/#" + item.toLowerCase()
-      }
-      aria-current={current === item ? "location" : undefined}
-      onClick={() => setOpen(false)}
-    >
-      {item}
-    </Link>
-  ));
+  const links = (desktop: boolean) =>
+    sections.map((item) => {
+      const toProjects = item === "Projects" && path !== "/";
+      return (
+        <Link
+          key={item}
+          href={toProjects ? "/projects" : "/#" + item.toLowerCase()}
+          transitionTypes={
+            toProjects
+              ? path.startsWith("/projects/")
+                ? ["nav-back"]
+                : path !== "/projects"
+                  ? ["nav-forward"]
+                  : undefined
+              : undefined
+          }
+          aria-current={current === item ? "location" : undefined}
+          onClick={() => setOpen(false)}
+        >
+          {item}
+          {desktop && current === item && (
+            <motion.span
+              aria-hidden="true"
+              className="active-line"
+              layoutId={reduced ? undefined : "section-indicator"}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            />
+          )}
+        </Link>
+      );
+    });
   return (
     <header
+      style={{ viewTransitionName: "site-header" }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           setOpen(false);
@@ -68,7 +119,12 @@ function Nav() {
       }}
     >
       <div className="wrap bar">
-        <Link href="/" className="brand" onClick={() => setOpen(false)}>
+        <Link
+          href="/"
+          transitionTypes={path !== "/" ? ["nav-back"] : undefined}
+          className="brand"
+          onClick={() => setOpen(false)}
+        >
           <svg aria-hidden viewBox="0 0 40 36" width="37">
             <path
               fill="currentColor"
@@ -78,19 +134,20 @@ function Nav() {
           {profile.name}
         </Link>
         <nav className="desktop" aria-label="Main">
-          {links}
+          {links(true)}
         </nav>
         <div className="actions">
           <button
             className="theme"
             aria-label="Toggle color theme"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={toggleTheme}
           >
             <Moon />
             <Sun />
           </button>
           <Link
             href="/resume"
+            transitionTypes={path !== "/resume" ? ["nav-forward"] : undefined}
             className="button small"
             onClick={() => setOpen(false)}
           >
@@ -113,15 +170,16 @@ function Nav() {
           <motion.nav
             id="mobile"
             aria-label="Mobile"
-            initial={{ opacity: 0, y: -14 }}
+            initial={reduced ? false : { opacity: 0, y: -14 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -14 }}
-            transition={{ duration: 0.2 }}
+            exit={reduced ? undefined : { opacity: 0, y: -14 }}
+            transition={{ duration: reduced ? 0 : 0.2 }}
           >
-            {links}
+            {links(false)}
           </motion.nav>
         )}
       </AnimatePresence>
+      <span className="scroll-progress" aria-hidden="true" />
     </header>
   );
 }

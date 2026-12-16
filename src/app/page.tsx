@@ -14,6 +14,7 @@ import Viewer from "@/components/three/Viewer";
 import Workflow from "@/components/Workflow";
 import Gallery from "@/components/Gallery";
 import { skills } from "@/config/skills";
+import { PageTransition } from "@/components/PageTransition";
 export default function Home() {
   return (
     <>
@@ -31,7 +32,8 @@ export default function Home() {
           }).replace(/</g, "\\u003c"),
         }}
       />
-      <section className="intro">
+      <PageTransition>
+        <section className="intro">
         <div className="wrap hero-grid">
           <div className="copy">
             <p className="hello">
@@ -52,16 +54,20 @@ export default function Home() {
                 Explore My Work
                 <ArrowDownRight />
               </Link>
-              <Link className="button" href="/resume">
+              <Link
+                className="button"
+                href="/resume"
+                transitionTypes={["nav-forward"]}
+              >
                 <FileText />
                 Resume
               </Link>
             </div>
             <div className="social">
-              <a href={p.github} aria-label="GitHub">
+              <a href={p.github} aria-label="GitHub" data-tip="GitHub">
                 <FaGithub />
               </a>
-              <a href={p.linkedin} aria-label="LinkedIn">
+              <a href={p.linkedin} aria-label="LinkedIn" data-tip="LinkedIn">
                 <FaLinkedin />
               </a>
               <span />
@@ -109,7 +115,11 @@ export default function Home() {
           <h2>
             Projects<span>.</span>
           </h2>
-          <Link className="textlink" href="/projects">
+          <Link
+            className="textlink"
+            href="/projects"
+            transitionTypes={["nav-forward"]}
+          >
             All projects
             <ArrowUpRight />
           </Link>
@@ -156,7 +166,8 @@ export default function Home() {
             )}
           </article>
         ))}
-      </section>
+        </section>
+      </PageTransition>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { projects, type Project } from "@/config/projects";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import Image from "next/image";
@@ -62,12 +63,27 @@ export default function Gallery() {
           <div className="caption">
             <div className="mono">Project / 0{i + 1}</div>
             <h3>
-              <Link href={"/projects/" + p.slug}>{p.name}</Link>
+              <Link
+                href={"/projects/" + p.slug}
+                transitionTypes={["nav-forward"]}
+              >
+                <ViewTransition
+                  name={"project-title-" + p.slug}
+                  share="morph"
+                  default="none"
+                >
+                  <span className="morph-title">{p.name}</span>
+                </ViewTransition>
+              </Link>
             </h3>
             <p>{p.summary}</p>
             <Tags items={p.tech.slice(0, 3)} />
             <div className="flex flex-wrap gap-6">
-              <Link href={"/projects/" + p.slug} className="textlink">
+              <Link
+                href={"/projects/" + p.slug}
+                transitionTypes={["nav-forward"]}
+                className="textlink"
+              >
                 Case study <ArrowRight />
               </Link>
               <a className="textlink" href={p.repo}>
