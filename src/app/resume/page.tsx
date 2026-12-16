@@ -4,10 +4,12 @@ import { projects } from "@/config/projects";
 import { meta } from "@/config/site";
 import Link from "next/link";
 import { Download, ArrowUpRight } from "lucide-react";
+import { PageTransition } from "@/components/PageTransition";
 export const metadata = meta("/resume", "Resume | Dharshan R", p.bio);
 export default function Resume() {
   return (
-    <article className="wrap space inner resume">
+    <PageTransition>
+      <article className="wrap space inner resume">
       <div className="label">Resume</div>
       <h1>
         {p.name}
@@ -45,7 +47,11 @@ export default function Resume() {
       <h2>Projects</h2>
       {projects.map((item) => (
         <div key={item.slug}>
-          <Link className="textlink" href={"/projects/" + item.slug}>
+          <Link
+            className="textlink"
+            href={"/projects/" + item.slug}
+            transitionTypes={["nav-forward"]}
+          >
             {item.name}
             <ArrowUpRight />
           </Link>
@@ -63,7 +69,8 @@ export default function Resume() {
         <p key={a.title}>
           <strong>{a.title}</strong> · {a.result}
         </p>
-      ))}
-    </article>
+        ))}
+      </article>
+    </PageTransition>
   );
 }

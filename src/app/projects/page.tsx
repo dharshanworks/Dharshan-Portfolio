@@ -1,4 +1,5 @@
 import Gallery from "@/components/Gallery";
+import { PageTransition } from "@/components/PageTransition";
 import { meta } from "@/config/site";
 export const metadata = meta(
   "/projects",
@@ -7,12 +8,14 @@ export const metadata = meta(
 );
 export default function Projects() {
   return (
-    <section className="wrap space inner">
-      <div className="label">Engineering portfolio</div>
-      <h1>
-        Projects<span>.</span>
-      </h1>
-      <Gallery />
-    </section>
+    <PageTransition>
+      <section className="wrap space inner">
+        <div className="label">Engineering portfolio</div>
+        <h1>
+          Projects<span>.</span>
+        </h1>
+        <Gallery />
+      </section>
+    </PageTransition>
   );
 }

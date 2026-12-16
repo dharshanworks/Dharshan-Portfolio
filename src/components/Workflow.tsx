@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
   GitBranch,
   Workflow as Pipeline,
@@ -9,6 +10,7 @@ import {
   Activity,
 } from "lucide-react";
 import type { ScrollTrigger as Trigger } from "gsap/ScrollTrigger";
+import { useReducedMotion } from "./useReducedMotion";
 const stages = [
   {
     name: "Source control",
@@ -44,6 +46,8 @@ const stages = [
 export default function Workflow() {
   const ref = useRef<HTMLElement>(null);
   const [active, set] = useState(0);
+  const manual = useRef(false);
+  const reduced = useReducedMotion();
   useEffect(() => {
     let disposed = false;
     let cleanup: (() => void) | undefined;
@@ -61,13 +65,20 @@ export default function Workflow() {
         mm.add(
           "(prefers-reduced-motion: no-preference)",
           () => {
-            const update = (self: Trigger) =>
+            const update = (self: Trigger) => {
+              if (manual.current) return;
               set(Math.min(5, Math.floor(self.progress * 6)));
+            };
+            const resetManual = () => {
+              manual.current = false;
+            };
             ScrollTrigger.create({
               trigger: ref.current,
               start: "top 75%",
               end: "bottom 62%",
               onUpdate: update,
+              onLeave: resetManual,
+              onLeaveBack: resetManual,
             });
             gsap.from(".wire", {
               scaleX: 0,
@@ -107,19 +118,41 @@ export default function Workflow() {
               aria-pressed={i === active}
               key={name}
               data-complete={i <= active}
-              onClick={() => set(i)}
+              onClick={() => {
+                manual.current = true;
+                set(i);
+              }}
             >
-              <span>
+              <span className="step-icon">
                 <Icon />
+                {i === active && (
+                  <motion.i
+                    aria-hidden="true"
+                    className="step-halo"
+                    layoutId={reduced ? undefined : "workflow-halo"}
+                    transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
               </span>
               {name}
             </button>
           ))}
         </div>
         <div className="step-detail">
-          <b className="mono">0{active + 1} / 06</b>
-          <h3>{stages[active].name}</h3>
-          <p>{stages[active].text}</p>
+          <motion.div
+            key={active}
+            className="step-detail-body"
+            initial={reduced ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: reduced ? 0 : 0.28,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <b className="mono">0{active + 1} / 06</b>
+            <h3>{stages[active].name}</h3>
+            <p>{stages[active].text}</p>
+          </motion.div>
         </div>
       </div>
     </section>

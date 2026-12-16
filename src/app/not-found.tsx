@@ -6,7 +6,7 @@ export default function Missing() {
       <h1>
         Off the map<span>.</span>
       </h1>
-      <Link href="/" className="button primary">
+      <Link href="/" transitionTypes={["nav-back"]} className="button primary">
         Return home
       </Link>
     </div>
