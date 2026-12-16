@@ -3,23 +3,29 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, Shadow } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import * as T from "three";
-import { buildModel } from "./model";
+import { buildModel, type ModelKind } from "./model";
+import { getThemeMeta } from "@/config/themes";
 import type { SceneProps } from "./Viewer";
 
 const angles = [0.61, -0.36, 1.41];
 
 function Infrastructure({
   kind,
+  sceneKind,
   view,
   paused,
   mobile,
   ready,
   fail,
-}: SceneProps) {
+}: SceneProps & { sceneKind: ModelKind }) {
   const { gl, size, invalidate } = useThree();
   const hero = kind === "hero";
   const compact = size.width < 500;
-  const model = useMemo(() => buildModel(kind, compact), [kind, compact]);
+  const activeTheme = getThemeMeta("solar");
+  const model = useMemo(
+    () => buildModel(sceneKind, compact, activeTheme.id),
+    [sceneKind, compact, activeTheme.id],
+  );
   const clock = useRef(0);
   const sent = useRef(false);
   const light = useRef<T.DirectionalLight>(null);
@@ -32,6 +38,7 @@ function Infrastructure({
     scroll: 0,
   });
   const target = useRef({ x: 0, y: 0 });
+
   useEffect(() => {
     if (!hero || mobile) return;
     const section = gl.domElement.closest<HTMLElement>(".intro");
@@ -57,10 +64,10 @@ function Infrastructure({
   useEffect(() => {
     invalidate();
     if (!hero || paused || !mobile) return;
-    // The phone viewer is opt-in. Schedule actual draws at most 30 times/s.
     const timer = window.setInterval(() => invalidate(), 1000 / 30);
     return () => window.clearInterval(timer);
-  }, [mobile, hero, invalidate, paused, view]);
+  }, [mobile, hero, invalidate, paused, view, sceneKind, activeTheme.id]);
+
   useEffect(() => {
     const canvas = gl.domElement;
     canvas.addEventListener("webglcontextlost", fail);
@@ -69,12 +76,16 @@ function Infrastructure({
       model.group.traverse((obj) => {
         if (obj instanceof T.Mesh) {
           obj.geometry.dispose();
-          obj.material.dispose();
+          const materials = Array.isArray(obj.material)
+            ? obj.material
+            : [obj.material];
+          materials.forEach((m) => m?.dispose());
           if (obj instanceof T.InstancedMesh) obj.dispose();
         }
       });
     };
   }, [model, gl, fail]);
+
   useFrame(({ camera, pointer }, delta) => {
     const dt = Math.min(delta, 0.08);
     const t = (clock.current += paused ? 0 : dt);
@@ -84,7 +95,6 @@ function Infrastructure({
     if (hero) {
       if (!paused) {
         if (!mobile) invalidate();
-        // Critically damped orbit preserves velocity on rapid direction changes.
         const offset = pose.angle - angles[view];
         const frequency = 8;
         const decay = Math.exp(-frequency * dt);
@@ -139,6 +149,8 @@ function Infrastructure({
       requestAnimationFrame(ready);
     }
   });
+
+  const p = activeTheme.three;
   return (
     <>
       <primitive object={model.group} />
@@ -147,13 +159,13 @@ function Infrastructure({
           key={i}
           position={[x, i === 1 ? 0.79 : y - 0.56, z]}
           scale={i === 1 ? [2.6, 1.6, 1] : [4.4, 3.8, 1]}
-          color="#274576"
+          color={p.shadow}
           opacity={i === 1 ? 0.42 : 0.55}
         />
       ))}
-      <hemisphereLight args={["#eef5ff", "#9eb6e5", 1.34]} />
+      <hemisphereLight args={[p.hemiSky, p.hemiGround, 1.34]} />
       <directionalLight ref={light} position={[-5, 9, 4]} intensity={2.2} />
-      <directionalLight position={[4, 4, -5]} intensity={1.1} color="#c1dbff" />
+      <directionalLight position={[4, 4, -5]} intensity={1.1} color={p.dirAccent} />
       <Environment resolution={128} frames={1}>
         <Lightformer
           intensity={3}
@@ -177,7 +189,8 @@ function Infrastructure({
     </>
   );
 }
-export default function Scene(props: SceneProps) {
+
+export default function Scene(props: SceneProps & { sceneKind: ModelKind }) {
   return (
     <Canvas
       orthographic

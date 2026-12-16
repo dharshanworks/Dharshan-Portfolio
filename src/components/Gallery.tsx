@@ -54,10 +54,10 @@ export function Tags({ items }: { items: string[] }) {
     </ul>
   );
 }
-export default function Gallery() {
+export default function Gallery({ items = projects }: { items?: Project[] }) {
   return (
     <div className="gallery">
-      {projects.map((p, i) => (
+      {items.map((p, i) => (
         <article key={p.slug}>
           <Art project={p} />
           <div className="caption">

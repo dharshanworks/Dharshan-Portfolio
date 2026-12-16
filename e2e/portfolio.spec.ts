@@ -51,18 +51,17 @@ for (const width of [360, 390, 768, 1024, 1440, 1920]) {
       );
   });
 }
-test("desktop keyboard, navigation and theme persistence", async ({ page }) => {
+test("desktop keyboard and navigation with single Solar theme", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByText("Skip to content")).toBeFocused();
   await page.getByRole("link", { name: "Skills", exact: true }).click();
   await expect(page.locator("#skills h2")).toBeInViewport();
-  await page.getByLabel("Toggle color theme").click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.reload();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.getByLabel("Toggle color theme").click();
-  await expect(page.locator("html")).toHaveClass(/light/);
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "solar");
+  await expect(page.getByLabel("Toggle color theme")).toHaveCount(0);
+  await expect(page.getByLabel("Choose color theme")).toHaveCount(0);
 });
 test("mobile menu returns focus and navigates", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -116,15 +115,13 @@ test("project gallery, case studies, repository links and resume", async ({
 });
 test("accessible color and document structure", async ({ page }) => {
   await page.goto("/");
-  for (const theme of ["light", "dark"]) {
-    if (theme === "dark") await page.getByLabel("Toggle color theme").click();
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual(
-      [],
-    );
-  }
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "solar");
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual(
+    [],
+  );
 });
 test.describe("animation enabled", () => {
   test.use({ reducedMotion: "no-preference" });

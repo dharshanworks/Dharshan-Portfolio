@@ -1,6 +1,6 @@
 # Dharshan Portfolio
 
-Cloud in Motion is Dharshan R’s personal portfolio. The opening scene puts a cloud, compute, storage and container nodes on a miniature network. The rest of the site follows software from a commit through deployment, then shows how those ideas apply to three engineering projects.
+Dharshan R’s multidisciplinary engineering portfolio spanning **Software Engineering**, **Artificial Intelligence Applications**, and **Cloud & DevOps**. The homepage pairs an editorial narrative with three interactive Three.js hero scenes (AI evaluation core, modular software stack, and cloud infrastructure), followed by dedicated specialization pages, a public portfolio dashboard, searchable skills matrix, filterable project gallery, and verified GitHub engineering labs.
 
 ## Local setup
 
@@ -27,28 +27,29 @@ Run the build before the browser suite. On Windows the configuration uses instal
 
 ## Architecture and design
 
-The Next.js App Router prerenders the homepage, gallery, case studies and HTML résumé. Geist Sans carries the editorial headings and Geist Mono labels diagrams. Tailwind CSS and custom properties in `src/app/globals.css` handle light, navy and reduced-motion presentations. The theme preference stays in browser storage. No analytics or submission service is installed.
+The Next.js App Router statically prerenders the homepage, `/overview` portfolio dashboard, `/about`, `/projects` gallery and case studies (`/projects/agentshield`, `/projects/cloudcart`, `/projects/ai-knowledgeops`), `/skills` matrix, specialization pages (`/artificial-intelligence`, `/software-engineering`, `/cloud-devops`), `/education`, `/achievements`, `/labs`, `/resume`, and `/contact`. Geist Sans carries the editorial headings and Geist Mono labels diagrams. Tailwind CSS and semantic design tokens in `src/app/globals.css` style the portfolio in the **Solar** warm ivory and burnt-amber editorial theme alongside reduced-motion presentations. No analytics or submission service is installed.
 
-- `src/app` contains the layouts, routes, error page, favicon, robots and sitemap. The project slug route generates static paths from the project records.
-- `src/components` contains shared navigation, gallery, stage selector, project diagrams and interaction code. Server Components handle content, with client boundaries for state, browser APIs and motion.
-- `src/components/three/model.ts` builds the geometry. Static surfaces are merged by finish. Instances share geometry for packets and floating nodes. The scene uses an orthographic camera, local studio lighting and soft projected shadows.
-- `Viewer.tsx` separates the accessible description and still image from the dynamic React Three Fiber renderer. On screens up to 740 CSS pixels, select **View in 3D** to load it. A reduced-motion preference or missing WebGL 2 keeps the still. The scene unmounts offscreen and when the document is hidden. The renderer caps pixel density and reduces geometric detail on small canvases.
-- `Scene.tsx` uses frame callbacks to update the camera, assembly and network paths. Previous and next controls change the angle. Pause stops continuous drawing. Motion for React controls the mobile menu. GSAP ScrollTrigger loads near the workflow, with manual buttons available throughout. CSS handles type entrances, image masks and hover transitions.
-- `public/images` contains three WebP renders of the procedural models and a social preview captured from the site. The AgentShield panels use the original [visual review sheet](https://github.com/dharshanworks/AgentShield-Techthon-2026/blob/main/frontend/visual-review/assurance.jpg). The other diagrams and walkthroughs are illustrative.
+- `src/app` contains layouts, routes, error pages, favicon, robots, and sitemap covering all 16 application routes. The project slug route generates static paths from the flagship project records.
+- `src/components` contains shared navigation (`Nav.tsx` with the Expertise dropdown), dashboard shell (`OverviewShell.tsx`), interactive filter explorers (`SkillsExplorer.tsx`, `ProjectsExplorer.tsx`, `LabsClient.tsx`), project diagrams (`Trace.tsx`, `Diagram.tsx`, `Pipeline.tsx`, `ConsoleScreens.tsx`), and View Transition wrappers.
+- `src/components/three/model.ts` builds five procedural 3D scenes (`ai`, `software`, `hero`, `agentshield`, `cloudcart`) styled with the Solar theme tokens. Static surfaces are merged by finish, while instanced cubes and tapered data packets animate along orthogonal routes.
+- `Viewer.tsx` pairs accessible descriptions and WebP stills (`ai.webp`, `software.webp`, `hero.webp`, `agentshield.webp`, `cloudcart.webp`) with the dynamic React Three Fiber renderer, adding keyboard (`ArrowLeft`/`ArrowRight`) and horizontal touch swipe view controls. On screens up to 740 CSS pixels, select **View in 3D** to load WebGL. A reduced-motion preference or missing WebGL 2 keeps the still. The scene unmounts offscreen and when the document is hidden.
+- `Scene.tsx` updates the camera, ambient lighting, shadows, and model animations. GSAP ScrollTrigger loads lazily near the DevOps workflow while preserving explicit stage clicks. Motion for React handles menu popovers, active indicators, and step transitions. CSS View Transitions and scroll-driven timelines animate navigation and progress indicators when reduced motion is not enabled.
+- `public/images` contains WebP stills of the procedural 3D models and a social preview captured from the site. The AgentShield panels use the original [visual review sheet](https://github.com/dharshanworks/AgentShield-Techthon-2026/blob/main/frontend/visual-review/assurance.jpg). Other diagrams and walkthroughs are illustrative.
 
 ## Content maintenance
 
 Edit the typed records in `src/config`.
 
-1. Update the profile, public links, achievements and navigation labels in `portfolio.ts`. Add a verified professional address to `profile.email` to enable the email and copy controls. No email was supplied.
+1. Update profile details, positioning, achievements, domains, and navigation links in `portfolio.ts`. Add a verified professional address to `profile.email` to enable email and copy controls. No email was supplied.
 2. The résumé is currently an HTML summary. To enable PDF preview and download, add an approved, privacy-reviewed file at `public/documents/resume.pdf` and set `profile.pdf` to `/documents/resume.pdf`. Everything under `public` is public. No PDF or portrait was supplied.
-3. Update technology groups in `skills.ts`. Each entry pairs a name with an icon.
-4. Change the title, source link, project narrative, ordered steps, directed service paths and stack in `projects.ts`. Use a unique slug. For a new project, also extend the visual choice in `Gallery.tsx`, the walkthrough in `Trace.tsx` if applicable, and test expectations. Add matching stills when changing the 3D models.
-5. Preserve the distinction between project scope and personal work. Review the source documentation for [AgentShield](https://github.com/dharshanworks/AgentShield-Techthon-2026), [CloudCart](https://github.com/dharshanworks/E-commerce-Cloud-Application) and [AI KnowledgeOps](https://github.com/dharshanworks/AI-KnowledgeOps-Platform) before changing architecture claims. AgentShield links to staging and may require authorization.
+3. Update the searchable skills matrix (with experience classifications and project links) and résumé summary in `skills.ts`.
+4. Update flagship case studies (`projects`) and additional verified builds (`additionalProjects`) in `projects.ts`. Keep matching WebP stills updated when changing 3D models.
+5. Update verified GitHub learning repositories and incident root-cause investigations in `labs.ts`, and Solar theme tokens in `themes.ts`.
+6. Preserve the distinction between staging deployments and production readiness. Review the source documentation for [AgentShield](https://github.com/dharshanworks/AgentShield-Techthon-2026), [CloudCart](https://github.com/dharshanworks/E-commerce-Cloud-Application), and [AI KnowledgeOps](https://github.com/dharshanworks/AI-KnowledgeOps-Platform) before changing architecture claims.
 
 ## Verification and CI
 
-Run lint, typecheck, unit tests, build and browser tests in that order. Browser tests cover all six requested widths from 360 to 1920 pixels, keyboard and mobile navigation, light and dark themes, page errors, the project links, résumé availability, reduced motion, WebGL fallback and controls. The homepage has automated axe checks. These checks supplement manual keyboard, visual and screen reader review.
+Run lint, typecheck, unit tests, build and browser tests in that order. Browser tests cover all six requested widths from 360 to 1920 pixels, keyboard and mobile navigation, Solar theme accessibility (WCAG 2.2 AA), page errors, the project links, résumé availability, reduced motion, WebGL fallback and controls. The homepage and key pages have automated axe checks. These checks supplement manual keyboard, visual and screen reader review.
 
 GitHub Actions runs `.github/workflows/ci.yml` on pull requests to main and pushes to main. It uses Node 24, caches npm downloads, installs with `npm ci`, runs the quality checks, builds and tests in Chromium. Vercel’s GitHub integration handles deployments independently. Review checks before merging.
 

@@ -1,10 +1,32 @@
 import { profile } from "./portfolio";
+
+export type ProjectCategory =
+  | "Artificial Intelligence"
+  | "AI Security"
+  | "Software Engineering"
+  | "Full-Stack"
+  | "Cloud and DevOps"
+  | "Frontend"
+  | "Hackathons";
+
+export const projectFilters: ("All Projects" | ProjectCategory)[] = [
+  "All Projects",
+  "Artificial Intelligence",
+  "AI Security",
+  "Software Engineering",
+  "Full-Stack",
+  "Cloud and DevOps",
+  "Frontend",
+  "Hackathons",
+];
+
 export type Project = {
   slug: string;
   name: string;
   title: string;
   repo: string;
   stage?: string;
+  categories: ProjectCategory[];
   summary: string;
   question: string;
   problem: string;
@@ -16,6 +38,7 @@ export type Project = {
   lesson: string;
   tech: string[];
 };
+
 export const projects: Project[] = [
   {
     slug: "agentshield",
@@ -23,6 +46,13 @@ export const projects: Project[] = [
     title: "Deterministic Pre-Release Safety Gate for Banking AI Agents",
     repo: profile.github + "/AgentShield-Techthon-2026",
     stage: "https://d1mxngvau8pjb4.cloudfront.net/",
+    categories: [
+      "Artificial Intelligence",
+      "AI Security",
+      "Full-Stack",
+      "Cloud and DevOps",
+      "Hackathons",
+    ],
     summary:
       "A release gate that compares banking AI agents against signed evidence before a candidate can replace the active version.",
     question: "Did the payment actually go through?",
@@ -81,6 +111,7 @@ export const projects: Project[] = [
     name: "CloudCart",
     title: "Cloud-Native E-Commerce Application",
     repo: profile.github + "/E-commerce-Cloud-Application",
+    categories: ["Cloud and DevOps", "Full-Stack", "Software Engineering"],
     summary:
       "A containerized storefront with a GitOps delivery pipeline, from Jenkins builds to Kubernetes workloads on Amazon EKS.",
     question: "Which version is running in the cluster?",
@@ -137,6 +168,12 @@ export const projects: Project[] = [
     name: "AI KnowledgeOps",
     title: "AI KnowledgeOps Platform",
     repo: profile.github + "/AI-KnowledgeOps-Platform",
+    categories: [
+      "Artificial Intelligence",
+      "Full-Stack",
+      "Software Engineering",
+      "Cloud and DevOps",
+    ],
     summary:
       "A document question-answering platform that processes PDFs through Kafka and retrieves relevant passages with FAISS.",
     question: "How does a PDF become a useful answer?",
@@ -185,5 +222,81 @@ export const projects: Project[] = [
       "Prometheus",
       "Grafana",
     ],
+  },
+];
+
+export type AdditionalProject = {
+  slug: string;
+  name: string;
+  subtitle: string;
+  categories: ProjectCategory[];
+  summary: string;
+  highlights: string[];
+  repo?: string;
+  demo?: string;
+  achievement?: string;
+  tech: string[];
+};
+
+export const additionalProjects: AdditionalProject[] = [
+  {
+    slug: "ai-call-center-copilot",
+    name: "AI Call Center Copilot",
+    subtitle: "Multi-Agent Real-Time Voice & Telephony System",
+    categories: ["Artificial Intelligence", "Software Engineering", "Full-Stack"],
+    summary:
+      "Real-time outbound AI call platform coordinating Whisper speech recognition, Edge TTS synthesis, LLaMA 3.1 8B via Ollama, Twilio telephony, and live WebSocket transcripts.",
+    highlights: [
+      "7-agent orchestration architecture (Orchestrator, Script, Conversation, Sentiment, Decision, Memory, Base)",
+      "FastAPI + SQLAlchemy + SQLite backend with WebSocket streaming to React + Vite dashboard",
+      "Real-time sentiment tracking alongside live call transcript updates",
+    ],
+    repo: profile.github + "/AI-call-Center-Copilot",
+    tech: ["Python", "FastAPI", "React", "Vite", "Tailwind CSS", "SQLite", "Ollama", "WebSockets"],
+  },
+  {
+    slug: "hospital-management-system",
+    name: "Hospital Management System",
+    subtitle: "Layered Java Application with JDBC, MySQL & RBAC",
+    categories: ["Software Engineering"],
+    summary:
+      "Modular Java application organizing patient records, consultation appointments, billing, and authentication with role-based access control.",
+    highlights: [
+      "Model, Service, DAO, and Console layers built with clean object-oriented Java",
+      "Role-based login routing for Admin, Doctor, and Receptionist workflows",
+      "CRUD persistence and structured exception handling over JDBC + MySQL",
+    ],
+    repo: profile.github + "/Hospital-Management-System",
+    tech: ["Java", "JDBC", "MySQL", "OOP", "RBAC"],
+  },
+  {
+    slug: "pixel-to-page",
+    name: "Samsung Fold / Flip Landing Page",
+    subtitle: "Pixel to Page 24-Hour Challenge",
+    categories: ["Frontend", "Hackathons"],
+    summary:
+      "Responsive product showcase crafted within a 24-hour design-to-code challenge, placing second overall.",
+    highlights: [
+      "Built responsive layout, product presentation, and interactive controls in 24 hours",
+      "Awarded Second Place in the Pixel to Page competition",
+    ],
+    demo: "https://samsungfolds.netlify.app/",
+    achievement: "Second place · Pixel to Page 24-Hour Challenge",
+    tech: ["HTML", "CSS", "Responsive Web Design"],
+  },
+  {
+    slug: "weather-application",
+    name: "WeatherPro Application",
+    subtitle: "National Hackathon Weather App",
+    categories: ["Frontend", "Software Engineering", "Hackathons"],
+    summary:
+      "Live weather forecast web application engineered in a National Hackathon, ranking fifth among more than 300 teams.",
+    highlights: [
+      "Interactive weather search and real-time forecast UI",
+      "Placed Fifth among 300+ competing teams",
+    ],
+    demo: "https://weatherproapp2.netlify.app/",
+    achievement: "Fifth place · National Hackathon (300+ teams)",
+    tech: ["HTML", "CSS", "JavaScript", "REST APIs"],
   },
 ];

@@ -2,58 +2,67 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { Moon, Sun, Menu, X, ArrowUpRight, Copy, Check } from "lucide-react";
-import { ThemeProvider, useTheme } from "next-themes";
+import {
+  Menu,
+  X,
+  ArrowUpRight,
+  Copy,
+  Check,
+  ChevronDown,
+} from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { profile, sections } from "@/config/portfolio";
+import { expertiseLinks, profile, sections } from "@/config/portfolio";
 import { useReducedMotion } from "./useReducedMotion";
+
+const sectionRoutes: Record<string, string> = {
+  About: "/about",
+  Projects: "/projects",
+  Skills: "/skills",
+  Achievements: "/achievements",
+  Contact: "/contact",
+};
+
+const expertisePaths = new Set([
+  "/overview",
+  "/skills",
+  "/artificial-intelligence",
+  "/software-engineering",
+  "/cloud-devops",
+  "/labs",
+  "/education",
+]);
 
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-      <MotionConfig reducedMotion="user">
-        <Nav />
-        {children}
-      </MotionConfig>
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <Nav />
+      {children}
+    </MotionConfig>
   );
 }
+
 function Nav() {
   const reduced = useReducedMotion();
   const path = usePathname();
-  const { theme, setTheme } = useTheme();
-  const [open, setOpen] = useState(false),
-    [current, setCurrent] = useState("");
+  const [open, setOpen] = useState(false);
+  const [expOpen, setExpOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+
   const trigger = useRef<HTMLButtonElement>(null);
-  const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const next = theme === "dark" ? "light" : "dark";
-    if (reduced || typeof document.startViewTransition !== "function") {
-      setTheme(next);
-      return;
-    }
-    const root = document.documentElement;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX || rect.left + rect.width / 2;
-    const y = event.clientY || rect.top + rect.height / 2;
-    root.style.setProperty("--vt-x", `${x}px`);
-    root.style.setProperty("--vt-y", `${y}px`);
-    root.dataset.themeTransition = "true";
-    const transition = document.startViewTransition(() => {
-      root.classList.remove("light", "dark");
-      root.classList.add(next);
-      root.style.colorScheme = next;
-      flushSync(() => setTheme(next));
-    });
-    transition.ready.catch(() => {});
-    transition.finished.finally(() => {
-      delete root.dataset.themeTransition;
-      root.style.removeProperty("--vt-x");
-      root.style.removeProperty("--vt-y");
-    });
-  };
+  const expTrigger = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     const update = () => {
+      if (path !== "/") {
+        if (path === "/overview") setCurrent("Overview");
+        else if (path === "/about") setCurrent("About");
+        else if (path.startsWith("/projects")) setCurrent("Projects");
+        else if (path === "/skills") setCurrent("Skills");
+        else if (path === "/achievements") setCurrent("Achievements");
+        else if (path === "/contact") setCurrent("Contact");
+        else setCurrent("");
+        return;
+      }
       let name = "";
       for (const section of sections) {
         const element = document.getElementById(section.toLowerCase());
@@ -62,9 +71,7 @@ function Nav() {
       }
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4)
         name = "Contact";
-      setCurrent(
-        path.startsWith("/projects") && name !== "Contact" ? "Projects" : name,
-      );
+      setCurrent(name);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -74,27 +81,35 @@ function Nav() {
       window.removeEventListener("resize", update);
     };
   }, [path]);
-  const links = (desktop: boolean) =>
-    sections.map((item) => {
-      const toProjects = item === "Projects" && path !== "/";
+
+  const closeMenus = () => {
+    setOpen(false);
+    setExpOpen(false);
+  };
+
+  const links = (desktop: boolean) => {
+    const items = desktop ? ["Overview", ...sections] : sections;
+    return items.map((item) => {
+      const isOverview = item === "Overview";
+      const href = isOverview
+        ? "/overview"
+        : path === "/"
+          ? "/#" + item.toLowerCase()
+          : sectionRoutes[item];
+      const active = current === item;
+      const forward = path === "/" && isOverview;
+      const back = path !== "/" && !isOverview && href === "/";
+
       return (
         <Link
           key={item}
-          href={toProjects ? "/projects" : "/#" + item.toLowerCase()}
-          transitionTypes={
-            toProjects
-              ? path.startsWith("/projects/")
-                ? ["nav-back"]
-                : path !== "/projects"
-                  ? ["nav-forward"]
-                  : undefined
-              : undefined
-          }
-          aria-current={current === item ? "location" : undefined}
-          onClick={() => setOpen(false)}
+          href={href}
+          transitionTypes={forward ? ["nav-forward"] : back ? ["nav-back"] : undefined}
+          aria-current={active ? "location" : undefined}
+          onClick={closeMenus}
         >
           {item}
-          {desktop && current === item && (
+          {desktop && active && (
             <motion.span
               aria-hidden="true"
               className="active-line"
@@ -105,17 +120,26 @@ function Nav() {
         </Link>
       );
     });
+  };
+
+  const isExpertiseRoute = expertisePaths.has(path);
+
   return (
     <header
       style={{ viewTransitionName: "site-header" }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          setOpen(false);
-          trigger.current?.focus();
+          if (expOpen) {
+            setExpOpen(false);
+            expTrigger.current?.focus();
+          } else if (open) {
+            setOpen(false);
+            trigger.current?.focus();
+          }
         }
       }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+        if (!e.currentTarget.contains(e.relatedTarget)) closeMenus();
       }}
     >
       <div className="wrap bar">
@@ -123,7 +147,7 @@ function Nav() {
           href="/"
           transitionTypes={path !== "/" ? ["nav-back"] : undefined}
           className="brand"
-          onClick={() => setOpen(false)}
+          onClick={closeMenus}
         >
           <svg aria-hidden viewBox="0 0 40 36" width="37">
             <path
@@ -135,21 +159,55 @@ function Nav() {
         </Link>
         <nav className="desktop" aria-label="Main">
           {links(true)}
+          <div className="nav-dropdown">
+            <button
+              ref={expTrigger}
+              type="button"
+              className="nav-drop-btn"
+              aria-expanded={expOpen}
+              aria-haspopup="true"
+              aria-controls={expOpen ? "expertise-menu" : undefined}
+              data-active={isExpertiseRoute}
+              onClick={() => {
+                setExpOpen((v) => !v);
+              }}
+            >
+              Expertise
+              <ChevronDown className={expOpen ? "rotated" : undefined} />
+            </button>
+            <AnimatePresence>
+              {expOpen && (
+                <motion.div
+                  id="expertise-menu"
+                  className="nav-popover"
+                  initial={reduced ? false : { opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: reduced ? 0 : 0.18 }}
+                >
+                  {expertiseLinks.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      transitionTypes={["nav-forward"]}
+                      aria-current={path === item.href ? "page" : undefined}
+                      onClick={closeMenus}
+                    >
+                      <strong>{item.label}</strong>
+                      <span>{item.note}</span>
+                    </Link>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </nav>
         <div className="actions">
-          <button
-            className="theme"
-            aria-label="Toggle color theme"
-            onClick={toggleTheme}
-          >
-            <Moon />
-            <Sun />
-          </button>
           <Link
             href="/resume"
             transitionTypes={path !== "/resume" ? ["nav-forward"] : undefined}
             className="button small"
-            onClick={() => setOpen(false)}
+            onClick={closeMenus}
           >
             Resume <ArrowUpRight />
           </Link>
@@ -159,7 +217,10 @@ function Nav() {
             aria-label="Menu"
             aria-expanded={open}
             aria-controls={open ? "mobile" : undefined}
-            onClick={() => setOpen(!open)}
+            onClick={() => {
+              setOpen(!open);
+              setExpOpen(false);
+            }}
           >
             {open ? <X /> : <Menu />}
           </button>
@@ -176,6 +237,21 @@ function Nav() {
             transition={{ duration: reduced ? 0 : 0.2 }}
           >
             {links(false)}
+            <div className="mobile-group">
+              <div className="mono">Explore & Expertise</div>
+              <div className="mobile-sublinks">
+                {expertiseLinks.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={path === item.href ? "page" : undefined}
+                    onClick={closeMenus}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
           </motion.nav>
         )}
       </AnimatePresence>
@@ -183,6 +259,7 @@ function Nav() {
     </header>
   );
 }
+
 export function CopyEmail({ email }: { email: string }) {
   const [status, set] = useState("");
   return (

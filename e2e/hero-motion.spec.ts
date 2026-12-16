@@ -45,7 +45,7 @@ test("active underline follows keyboard section navigation", async ({
   }
 });
 
-test("scroll progress, pipeline halo, theme transition and case study navigation respect motion preferences", async ({
+test("scroll progress, pipeline halo and case study navigation respect motion preferences", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -58,19 +58,7 @@ test("scroll progress, pipeline halo, theme transition and case study navigation
   await page.goto("/");
 
   await expect(page.locator(".scroll-progress")).toHaveCSS("display", "block");
-
-  await page.getByLabel("Toggle color theme").click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator("html")).not.toHaveAttribute(
-    "data-theme-transition",
-    "true",
-  );
-  await page.getByLabel("Toggle color theme").click();
-  await expect(page.locator("html")).toHaveClass(/light/);
-  await expect(page.locator("html")).not.toHaveAttribute(
-    "data-theme-transition",
-    "true",
-  );
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "solar");
 
   await page.getByRole("button", { name: "Containerization" }).click();
   await expect(page.locator(".step-detail")).toContainText("Docker");
@@ -110,16 +98,12 @@ test("scroll progress, pipeline halo, theme transition and case study navigation
   for (const route of ["/projects/agentshield", "/projects/ai-knowledgeops"]) {
     await page.goto(route);
     await page.locator(".diagram").scrollIntoViewIfNeeded();
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark") await page.getByLabel("Toggle color theme").click();
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual(
-        [],
-      );
-    }
-    await page.getByLabel("Toggle color theme").click();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual(
+      [],
+    );
   }
 
   await page.setViewportSize({ width: 390, height: 844 });

@@ -10,5 +10,7 @@ export default defineConfig([
     ".review/**",
     "test-results/**",
     "playwright-report/**",
+    ".agents/**",
+    ".github/**",
   ]),
 ]);
